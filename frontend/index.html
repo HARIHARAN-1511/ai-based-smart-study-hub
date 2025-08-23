@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Smart Study Hub</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+</head>
+<body>
+  <!-- Landing Page -->
+  <div id="landing-page" class="page active">
+    <div class="center-box">
+      <h1>AI-Powered Smart Study Hub</h1>
+      <p>Transform your PDFs into interactive learning experiences — free and simple.</p>
+      <button class="button primary" onclick="signInWithGoogle()">
+        <i class="fab fa-google"></i>
+        <span>Sign in with Google</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="dashboard" class="page">
+    <header class="topbar">
+      <div id="user-info">Not signed in</div>
+      <div class="spacer"></div>
+      <button class="button secondary" onclick="signOut()">Sign Out</button>
+    </header>
+
+    <main>
+      <section>
+        <h2>AI Tools</h2>
+        <div class="tools-grid">
+          <div class="tool-card" onclick="openTool('chatbot')">
+            <h3><i class="fas fa-comment-dots"></i> PDF Chatbot</h3>
+            <p>Ask questions and get answers from your PDF.</p>
+          </div>
+          <div class="tool-card" onclick="openTool('summarizer')">
+            <h3><i class="fas fa-file-alt"></i> PDF Summarizer</h3>
+            <p>Get a concise summary of your PDF.</p>
+          </div>
+          <div class="tool-card" onclick="openTool('quiz')">
+            <h3><i class="fas fa-question-circle"></i> Quiz Generator</h3>
+            <p>Generate MCQ practice questions from your PDF.</p>
+          </div>
+          <div class="tool-card" onclick="openTool('flashcards')">
+            <h3><i class="fas fa-layer-group"></i> Flashcard Generator</h3>
+            <p>Create quick revision cards from key points.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tools -->
+      <section id="chatbot-page" class="tool-page">
+        <h2><i class="fas fa-comment-dots"></i> PDF Chatbot</h2>
+        <div class="panel">
+          <div class="file-input-wrapper">
+            <button class="file-input-button">Choose PDF</button>
+            <input type="file" id="chatbot-file" accept="application/pdf" onchange="updateFileName('chatbot-file', 'chatbot-file-name')" />
+          </div>
+          <span id="chatbot-file-name" class="file-name">No file chosen</span>
+          <button class="button primary" onclick="handleUpload('chatbot')">Upload</button>
+        </div>
+        <div class="panel">
+          <input id="chatbot-question" type="text" placeholder="Ask a question about your PDF..." style="flex: 1;" />
+          <button class="button primary" onclick="handleChat()">Ask</button>
+        </div>
+        <pre id="chatbot-result" class="result"></pre>
+      </section>
+
+      <section id="summarizer-page" class="tool-page">
+        <h2><i class="fas fa-file-alt"></i> PDF Summarizer</h2>
+        <div class="panel">
+          <div class="file-input-wrapper">
+            <button class="file-input-button">Choose PDF</button>
+            <input type="file" id="summarizer-file" accept="application/pdf" onchange="updateFileName('summarizer-file', 'summarizer-file-name')" />
+          </div>
+          <span id="summarizer-file-name" class="file-name">No file chosen</span>
+          <button class="button primary" onclick="handleUpload('summarizer')">Upload</button>
+          <button class="button secondary" onclick="handleSummarize()">Summarize</button>
+        </div>
+        <pre id="summarizer-result" class="result"></pre>
+      </section>
+
+      <section id="quiz-page" class="tool-page">
+        <h2><i class="fas fa-question-circle"></i> Quiz Generator</h2>
+        <div class="panel">
+          <div class="file-input-wrapper">
+            <button class="file-input-button">Choose PDF</button>
+            <input type="file" id="quiz-file" accept="application/pdf" onchange="updateFileName('quiz-file', 'quiz-file-name')" />
+          </div>
+          <span id="quiz-file-name" class="file-name">No file chosen</span>
+          <button class="button primary" onclick="handleUpload('quiz')">Upload</button>
+          <input id="quiz-count" type="number" min="1" max="20" value="5" />
+          <button class="button secondary" onclick="handleQuiz()">Generate Quiz</button>
+        </div>
+        <pre id="quiz-result" class="result"></pre>
+      </section>
+
+      <section id="flashcards-page" class="tool-page">
+        <h2><i class="fas fa-layer-group"></i> Flashcard Generator</h2>
+        <div class="panel">
+          <div class="file-input-wrapper">
+            <button class="file-input-button">Choose PDF</button>
+            <input type="file" id="flashcards-file" accept="application/pdf" onchange="updateFileName('flashcards-file', 'flashcards-file-name')" />
+          </div>
+          <span id="flashcards-file-name" class="file-name">No file chosen</span>
+          <button class="button primary" onclick="handleUpload('flashcards')">Upload</button>
+          <input id="flashcards-count" type="number" min="1" max="30" value="10" />
+          <button class="button secondary" onclick="handleFlashcards()">Generate Flashcards</button>
+        </div>
+        <pre id="flashcards-result" class="result"></pre>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+# Python virtual environment
+backend/backend-env/
+__pycache__/
+*.pyc
+
+# Flask session files
+backend/flask_session/
+
+# Environment variables
+.env
+
+# IDE settings
+.vscode/
+.idea/
+
+# System files
+.DS_Store
+Thumbs.db
