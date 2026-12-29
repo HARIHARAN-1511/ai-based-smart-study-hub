@@ -1,4 +1,5 @@
 import os
+import secrets
 os.environ['OAUTHLIB_INSECURE_TRANSPORT'] = '1'  # Allow HTTP for local dev
 
 from flask import Flask, request, jsonify, session, redirect
@@ -10,10 +11,10 @@ from groq import Groq
 import PyPDF2
 import requests
 
-load_dotenv(override=True)
+load_dotenv()
 
 app = Flask(__name__)
-app.secret_key = os.getenv('FLASK_SECRET_KEY')
+app.secret_key = os.getenv('FLASK_SECRET_KEY') or secrets.token_hex(32)
 
 # Enable CORS for frontend with cookies
 CORS(app, supports_credentials=True, resources={r"*": {"origins": ["http://localhost:3000", "http://127.0.0.1:3000"]}})
@@ -30,7 +31,7 @@ GOOGLE_REDIRECT_URI = os.getenv('GOOGLE_REDIRECT_URI', 'http://localhost:5000/au
 
 # Groq client (LLM-as-a-service)
 GROQ_API_KEY = os.getenv('GROQ_API_KEY')
-GROQ_MODEL = os.getenv('GROQ_MODEL', 'llama-3.3-70b-versatile')
+GROQ_MODEL = os.getenv('GROQ_MODEL', 'openai/gpt-oss-20b')
 print(f"[Init] Using Groq model: {GROQ_MODEL}")
 _groq_client = Groq(api_key=GROQ_API_KEY) if GROQ_API_KEY else None
 
@@ -58,15 +59,40 @@ SCOPES = [
 def index():
     return jsonify({"message": "Smart Study Hub API"})
 
+def local_demo():
+    return (os.getenv("LOCAL_DEMO") == "1"
+            and request.remote_addr in ("127.0.0.1", "::1")
+            and request.host in ("localhost:5000", "127.0.0.1:5000"))
+
+
+@app.before_request
+def require_login():
+    if request.path.startswith("/api/") and request.method != "OPTIONS":
+        if not session.get("user") or (session.get("demo") and not local_demo()):
+            return jsonify(error="Sign in first."), 401
+
+
+@app.post("/auth/demo")
+def demo():
+    if not local_demo() or request.headers.get("Origin") != "http://localhost:3000":
+        return jsonify(error="Local demo disabled."), 403
+    session.clear()
+    session["demo"] = True
+    session["user"] = {"given_name": "Local demo"}
+    return jsonify(authenticated=True)
+
+
 @app.route('/me')
 def me():
     user = session.get('user')
-    if not user:
-        return jsonify({"authenticated": False}), 401
+    if not user or (session.get("demo") and not local_demo()):
+        return jsonify({"authenticated": False, "demo": local_demo(), "google": bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)}), 401
     return jsonify({"authenticated": True, "user": user})
 
 @app.route('/auth/google')
 def google_auth():
+    if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:
+        return jsonify(error="Configure Google OAuth in backend/.env"), 503
     flow = google_auth_oauthlib.flow.Flow.from_client_config({
         "web": {
             "client_id": GOOGLE_CLIENT_ID,
@@ -113,6 +139,9 @@ def google_callback():
         headers={'Authorization': f'Bearer {credentials.token}'}
     ).json()
 
+    if not user_info.get("sub"):
+        return jsonify(error="Google authentication failed"), 401
+    session.clear()
     session['user'] = user_info
 
     # Redirect to frontend dashboard (use query param for simple static hosting)
@@ -147,6 +176,9 @@ def upload_pdf():
         text = "\n".join(text_parts)
 
         # Store in server-side session
+        if not text.strip():
+            session.pop("pdf_text", None)
+            return jsonify(error="No readable text. Use a text PDF or run OCR first."), 400
         session['pdf_text'] = text
         return jsonify({"message": "PDF uploaded successfully", "text_length": len(text)})
     except Exception as e:
@@ -175,7 +207,8 @@ def chat_with_pdf():
         )
         return jsonify({"answer": answer})
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        app.logger.warning("AI request failed: %s", type(e).__name__)
+        return jsonify(error="AI request failed. Check GROQ_API_KEY and GROQ_MODEL."), 502
 
 @app.route('/api/summarize', methods=['POST'])
 def summarize_pdf():
@@ -194,7 +227,8 @@ def summarize_pdf():
         )
         return jsonify({"summary": summary})
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        app.logger.warning("AI request failed: %s", type(e).__name__)
+        return jsonify(error="AI request failed. Check GROQ_API_KEY and GROQ_MODEL."), 502
 
 @app.route('/api/generate-quiz', methods=['POST'])
 def generate_quiz():
@@ -223,7 +257,8 @@ def generate_quiz():
         except Exception:
             return jsonify({"quiz_text": content})
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        app.logger.warning("AI request failed: %s", type(e).__name__)
+        return jsonify(error="AI request failed. Check GROQ_API_KEY and GROQ_MODEL."), 502
 
 @app.route('/api/generate-flashcards', methods=['POST'])
 def generate_flashcards():
@@ -251,7 +286,8 @@ def generate_flashcards():
         except Exception:
             return jsonify({"flashcards_text": content})
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        app.logger.warning("AI request failed: %s", type(e).__name__)
+        return jsonify(error="AI request failed. Check GROQ_API_KEY and GROQ_MODEL."), 502
 
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+    app.run(debug=False, port=5000)

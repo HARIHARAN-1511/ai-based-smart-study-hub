@@ -16,93 +16,36 @@ This is a full-stack web application that allows users to upload PDFs and intera
 - **Backend:** Python (Flask)
 - **AI Integration:** Groq API (for LLM-powered features)
 
-## Prerequisites
+## Run locally
 
-Before you begin, ensure you have the following installed:
+Use Python 3.10+ and a Groq API key. From the repository root in PowerShell, run
 
-- [Python 3.8+](https://www.python.org/downloads/)
-- [Node.js](https://nodejs.org/) (for a simple HTTP server to serve the frontend)
-- A Google account for OAuth setup.
-- A Groq API key.
-
-## Setup and Installation
-
-### 1. Clone the Repository
-
-```bash
-git clone <repository-url>
-cd smart-study-hub
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-### 2. Backend Setup
+Set GROQ_API_KEY in backend/.env. Keep this file private. The default model is openai/gpt-oss-20b. Choose an available chat model with GROQ_MODEL if needed.
 
-a. **Navigate to the `backend` directory:**
-   ```bash
-   cd backend
-   ```
+Choose one sign-in method.
 
-b. **Create and activate a virtual environment:**
-   ```bash
-   # For Windows
-   python -m venv venv
-   venv\Scripts\activate
+- For a local trial, set LOCAL_DEMO=1 and select **Try local demo**. Anyone with access to the local browser can use the configured API quota. Keep this off on hosted servers and behind proxies.
+- For Google sign-in, leave LOCAL_DEMO=0. Create a web OAuth client with the exact redirect URI http://localhost:5000/auth/google/callback and set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET. Set FLASK_SECRET_KEY to a private random value for a stable key across restarts.
 
-   # For macOS/Linux
-   python3 -m venv venv
-   source venv/bin/activate
-   ```
+Start the backend from the same terminal.
 
-c. **Install the required Python packages:**
-   ```bash
-   pip install -r requirements.txt
-   ```
+```powershell
+.\.venv\Scripts\python.exe app.py
+```
 
-d. **Create a `.env` file** in the `backend` directory and add the following environment variables. You will need to obtain these credentials from the Google Cloud Console and Groq.
+In a second terminal at the repository root, start the frontend.
 
-   ```env
-   FLASK_SECRET_KEY='your_super_secret_key_here'
-   GOOGLE_CLIENT_ID='your_google_client_id.apps.googleusercontent.com'
-   GOOGLE_CLIENT_SECRET='your_google_client_secret'
-   GOOGLE_REDIRECT_URI='http://localhost:5000/auth/google/callback'
-   GROQ_API_KEY='your_groq_api_key'
-   GROQ_MODEL='llama3-8b-8192' # Or any other model you prefer
-   ```
+```powershell
+python -m http.server 3000 --bind 127.0.0.1 --directory frontend
+```
 
-### 3. Frontend Setup
+Open http://localhost:3000 and sign in. Select PDF Chatbot, choose a text PDF, click Upload, then enter a question and click Ask. To check the answer, try a PDF containing a unique code and ask for that code. Sign out to clear the session.
 
-The frontend is composed of static files (HTML, CSS, JS) and can be served using any simple HTTP server. We'll use the `http-server` package from npm.
-
-a. **Install `http-server` globally:**
-   ```bash
-   npm install -g http-server
-   ```
-
-## Running the Application
-
-You will need to run both the backend and frontend servers simultaneously in two separate terminals.
-
-### 1. Start the Backend Server
-
-- Make sure you are in the `backend` directory with your virtual environment activated.
-- Run the Flask application:
-  ```bash
-  python app.py
-  ```
-- The backend server will start on `http://localhost:5000`.
-
-### 2. Start the Frontend Server
-
-- Open a new terminal and navigate to the `frontend` directory.
-- Run the HTTP server:
-  ```bash
-  http-server -p 3000 --cors
-  ```
-- The frontend will be available at `http://localhost:3000`.
-
-### 3. Access the Application
-
-- Open your web browser and navigate to `http://localhost:3000`.
-- You should see the landing page. Click the "Sign in with Google" button to authenticate.
-- After signing in, you will be redirected to the dashboard where you can use the AI tools.
-
----
+Chat sends the question and the first 12,000 characters of extracted text to Groq. Use non-sensitive test documents. Scanned PDFs require OCR first. The active backend uses direct text prompts. The separate experimental pdf_processor.py is unused and its optional dependencies are excluded.

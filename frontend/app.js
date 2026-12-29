@@ -23,6 +23,10 @@ async function checkAuth() {
       updateUserInfo(data.user);
       showPage('dashboard');
     } else {
+      const options = await response.json();
+      document.getElementById('google').style.display = options.google ? 'inline-flex' : 'none';
+      document.getElementById('demo').style.display = options.demo ? 'inline-flex' : 'none';
+      document.getElementById('setup').hidden = options.google || options.demo;
       showPage('landing-page');
     }
   } catch (error) {
@@ -31,19 +35,29 @@ async function checkAuth() {
   }
 }
 
+async function startDemo() {
+  const response = await fetch(API_BASE_URL + '/auth/demo', {method: 'POST', credentials: 'include'});
+  if (!response.ok) return alert('Local demo unavailable.');
+  await checkAuth();
+}
+
 function signInWithGoogle() {
   window.location.href = `${API_BASE_URL}/auth/google`;
 }
 
 async function signOut() {
   await fetch(`${API_BASE_URL}/auth/logout`, { method: 'POST', credentials: 'include' });
-  updateUserInfo(null);
+  window.location.reload();
   showPage('landing-page');
 }
 
 function updateUserInfo(user) {
   const userInfoDiv = document.getElementById('user-info');
   if (user) {
+    if (!user.picture) {
+      userInfoDiv.textContent = user.given_name;
+      return;
+    }
     userInfoDiv.innerHTML = `
       <img src="${user.picture}" alt="${user.name}" style="width: 32px; height: 32px; border-radius: 50%;">
       <span>Welcome, ${user.given_name}</span>

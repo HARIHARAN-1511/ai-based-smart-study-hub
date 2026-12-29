@@ -13,7 +13,9 @@
     <div class="center-box">
       <h1>AI-Powered Smart Study Hub</h1>
       <p>Transform your PDFs into interactive learning experiences — free and simple.</p>
-      <button class="button primary" onclick="signInWithGoogle()">
+      <p id="setup" hidden>Configure Google OAuth or enable LOCAL_DEMO=1 in backend/.env.</p>
+      <button id="demo" class="button primary" style="display:none" onclick="startDemo()">Try local demo</button>
+      <button id="google" style="display:none" class="button primary" onclick="signInWithGoogle()">
         <i class="fab fa-google"></i>
         <span>Sign in with Google</span>
       </button>

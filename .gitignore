@@ -16,3 +16,4 @@ backend/flask_session/
 # System files
 .DS_Store
 Thumbs.db
+backend/.venv/
